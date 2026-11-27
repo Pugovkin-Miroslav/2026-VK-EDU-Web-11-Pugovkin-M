@@ -109,7 +109,7 @@ footer{
 
     .header-search {
         grid-column: 1 / -1;
-        grid-row: 2;
+        grid-row: 3;
         width: 100%;
         max-width: none;
     }
