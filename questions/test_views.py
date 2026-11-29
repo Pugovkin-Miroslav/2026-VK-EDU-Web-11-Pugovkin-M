@@ -117,7 +117,7 @@ class QuestionViewsTests(TestCase):
                 title=f'Дополнительный вопрос {number}', text='Текст', author=self.author,
             )
             question.tags.add(self.tag)
-        for number in range(10):
+        for number in range(29):
             Answer.objects.create(
                 question=self.old, author=self.author, text=f'Дополнительный ответ {number}',
             )
@@ -125,7 +125,7 @@ class QuestionViewsTests(TestCase):
             ('/', 20, 2),
             ('/hot/', 20, 2),
             ('/tag/databases/', 20, 1),
-            (self.old.get_absolute_url(), 10, 2),
+            (self.old.get_absolute_url(), 30, 1),
         ):
             with self.subTest(path=path):
                 first_page = self.client.get(path).context['page_obj']

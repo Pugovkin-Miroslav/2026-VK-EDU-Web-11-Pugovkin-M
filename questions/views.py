@@ -1,7 +1,7 @@
 from django.shortcuts import get_object_or_404, render
 
 from .models import Answer, Question, Tag
-from .pagination import QUESTIONS_PER_PAGE, pagination_context
+from .pagination import ANSWERS_PER_PAGE, QUESTIONS_PER_PAGE, pagination_context
 
 
 def _render_list(request, template, questions, **context):
@@ -25,7 +25,9 @@ def tag(request, slug):
 
 def detail(request, pk):
     question = get_object_or_404(Question.objects.with_card_data(), pk=pk)
-    context = pagination_context(Answer.objects.for_question(question), request)
+    context = pagination_context(
+        Answer.objects.for_question(question), request, per_page=ANSWERS_PER_PAGE,
+    )
     return render(request, 'questions/question.html', {'question': question, **context})
 
 

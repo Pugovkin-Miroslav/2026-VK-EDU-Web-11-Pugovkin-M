@@ -2,6 +2,7 @@ from django.core.paginator import EmptyPage, PageNotAnInteger, Paginator
 
 DEFAULT_PAGE_SIZE = 10
 QUESTIONS_PER_PAGE = 20
+ANSWERS_PER_PAGE = 30
 
 
 def paginate(objects_list, request, per_page=DEFAULT_PAGE_SIZE):
