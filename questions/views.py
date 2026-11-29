@@ -1,11 +1,12 @@
 from django.shortcuts import get_object_or_404, render
 
 from .models import Answer, Question, Tag
-from .pagination import pagination_context
+from .pagination import QUESTIONS_PER_PAGE, pagination_context
 
 
 def _render_list(request, template, questions, **context):
-    return render(request, template, {**pagination_context(questions, request), **context})
+    page_context = pagination_context(questions, request, per_page=QUESTIONS_PER_PAGE)
+    return render(request, template, {**page_context, **context})
 
 
 def index(request):
