@@ -73,6 +73,13 @@ class QuestionViewsTests(TestCase):
                 self.assertContains(response, 'Иван Петров')
                 self.assertNotContains(response, 'db-author')
 
+    def test_tag_list_sorts_by_rating_before_creation_date(self):
+        self.new.tags.add(self.tag)
+
+        response = self.client.get(reverse('questions:tag', kwargs={'slug': self.tag.slug}))
+
+        self.assertEqual(list(response.context['page_obj']), [self.old, self.new])
+
     def test_detail_shows_accurate_counts_and_avatars(self):
         response = self.client.get(self.old.get_absolute_url())
         self.assertContains(response, self.old.text)

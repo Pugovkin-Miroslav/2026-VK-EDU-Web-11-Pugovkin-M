@@ -44,7 +44,7 @@ class QuestionManager(models.Manager):
         return self.with_card_data().order_by('-rating', '-created_at', '-pk')
 
     def for_tag(self, tag):
-        return self.newest().filter(tags=tag)
+        return self.popular().filter(tags=tag)
 
 
 class AnswerManager(models.Manager):
