@@ -53,7 +53,7 @@ class AnswerManager(models.Manager):
             self.filter(question=question)
             .select_related('author__profile')
             .annotate(rating=_count_related(AnswerLike, 'answer_id'))
-            .order_by('created_at', 'pk')
+            .order_by('-rating', 'created_at', 'pk')
         )
 
 
