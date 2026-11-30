@@ -5,7 +5,7 @@ from django.db.models.functions import Coalesce
 from django.urls import reverse
 from django.utils import timezone
 
-from .pagination import PAGE_SIZE
+from .pagination import ANSWERS_PER_PAGE
 
 
 def _aggregate_related(model, foreign_key, aggregate):
@@ -53,8 +53,10 @@ class QuestionManager(models.Manager):
     def popular(self, user=None):
         return self.with_card_data(user).order_by('-rating', '-created_at', '-pk')
 
+
     def for_tag(self, tag, user=None):
-        return self.newest(user).filter(tags=tag)
+        return self.popular(user).filter(tags=tag)
+
 
 
 class AnswerManager(models.Manager):
@@ -63,7 +65,7 @@ class AnswerManager(models.Manager):
             self.filter(question=question)
             .select_related('author__profile')
             .annotate(rating=_aggregate_related(AnswerLike, 'answer_id', Sum('value')))
-            .order_by('created_at', 'pk')
+            .order_by('-rating', 'created_at', 'pk')
         )
         return _with_user_vote(queryset, AnswerLike, 'answer_id', user)
 
@@ -158,11 +160,14 @@ class Answer(models.Model):
         return self.text[:80]
 
     def get_absolute_url(self) -> str:
-        earlier_answers = Answer.objects.filter(question_id=self.question_id).filter(
-            models.Q(created_at__lt=self.created_at)
-            | models.Q(created_at=self.created_at, pk__lt=self.pk)
+        answers = Answer.objects.for_question(self.question_id)
+        rating = answers.values_list('rating', flat=True).get(pk=self.pk)
+        earlier_answers = answers.filter(
+            models.Q(rating__gt=rating)
+            | models.Q(rating=rating, created_at__lt=self.created_at)
+            | models.Q(rating=rating, created_at=self.created_at, pk__lt=self.pk)
         ).count()
-        page = earlier_answers // PAGE_SIZE + 1
+        page = earlier_answers // ANSWERS_PER_PAGE + 1
         return reverse(
             'questions:detail',
             kwargs={'pk': self.question_id},

@@ -205,6 +205,26 @@ class QuestionViewsTests(TestCase):
                 self.assertContains(response, 'Иван Петров')
                 self.assertNotContains(response, 'db-author')
 
+    def test_tag_list_sorts_by_rating_before_creation_date(self):
+        self.new.tags.add(self.tag)
+
+        response = self.client.get(reverse('questions:tag', kwargs={'slug': self.tag.slug}))
+
+        self.assertEqual(list(response.context['page_obj']), [self.old, self.new])
+
+    def test_answers_sort_by_rating_then_creation_date(self):
+        earliest = Answer.objects.create(
+            question=self.old, author=self.reader, text='Ранний ответ с тем же рейтингом',
+            created_at=self.first_answer.created_at - timedelta(days=1),
+        )
+        AnswerLike.objects.create(answer=earliest, user=self.author)
+        for user in (self.author, self.reader):
+            AnswerLike.objects.create(answer=self.second_answer, user=user)
+
+        response = self.client.get(self.old.get_absolute_url())
+
+        self.assertEqual(list(response.context['page_obj']), [self.second_answer, earliest, self.first_answer])
+
     def test_detail_shows_accurate_counts_and_avatars(self):
         response = self.client.get(self.old.get_absolute_url())
         self.assertContains(response, self.old.text)
@@ -257,19 +277,27 @@ class QuestionViewsTests(TestCase):
         self.assertContains(self.client.get(self.new.get_absolute_url()), 'Ответов пока нет.')
 
     def test_questions_and_answers_are_paginated_and_invalid_pages_fall_back(self):
-        for number in range(10):
+        for number in range(20):
             question = Question.objects.create(
                 title=f'Дополнительный вопрос {number}', text='Текст', author=self.author,
             )
             question.tags.add(self.tag)
+        for number in range(29):
             Answer.objects.create(
                 question=self.old, author=self.author, text=f'Дополнительный ответ {number}',
             )
-        for path in ('/', '/hot/', '/tag/databases/', self.old.get_absolute_url()):
+        for path, first_page_size, second_page_size in (
+            ('/', 20, 2),
+            ('/hot/', 20, 2),
+            ('/tag/databases/', 20, 1),
+            (self.old.get_absolute_url(), 30, 1),
+        ):
             with self.subTest(path=path):
+                first_page = self.client.get(path).context['page_obj']
+                self.assertEqual(len(first_page), first_page_size)
                 response = self.client.get(path, {'page': 2})
                 self.assertContains(response, 'aria-current="page">2')
-                self.assertIn(len(response.context['page_obj']), (1, 2))
+                self.assertEqual(len(response.context['page_obj']), second_page_size)
                 for invalid in ('abc', '-1', '999'):
                     page = self.client.get(path, {'page': invalid}).context['page_obj']
                     self.assertEqual(page.number, 1)
@@ -302,9 +330,9 @@ class QuestionViewsTests(TestCase):
             for number in range(300)
         ])
 
-        response = self.client.get('/', {'page': 15})
+        response = self.client.get('/', {'page': 8})
 
         self.assertContains(response, 'href="?page=1"')
-        self.assertContains(response, 'href="?page=31"')
-        self.assertContains(response, 'aria-current="page">15')
+        self.assertContains(response, 'href="?page=16"')
+        self.assertContains(response, 'aria-current="page">8')
         self.assertLessEqual(response.content.count(b'href="?page='), 6)
