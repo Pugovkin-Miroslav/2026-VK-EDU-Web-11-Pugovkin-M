@@ -126,6 +126,28 @@ class LoginLogoutTests(TestCase):
 
         self.assertRedirects(response, original_url)
 
+    def test_authenticated_login_page_shows_logout_button(self):
+        client = Client(enforce_csrf_checks=True)
+        client.force_login(self.user)
+        login_url = reverse('core:login')
+        logout_url = reverse('core:logout')
+
+        response = client.get(login_url)
+
+        self.assertContains(response, '<button type="submit" class="btn btn-primary">Выйти</button>', html=True)
+        self.assertContains(response, f'<form method="post" action="{logout_url}">', count=2)
+        self.assertNotContains(response, 'name="username"')
+        self.assertNotContains(response, 'name="password"')
+
+        response = client.post(logout_url, {
+            'next': login_url,
+            'csrfmiddlewaretoken': client.cookies['csrftoken'].value,
+        }, follow=True)
+
+        self.assertRedirects(response, login_url)
+        self.assertFalse(response.wsgi_request.user.is_authenticated)
+        self.assertContains(response, 'name="password"')
+
 
 class SignupTests(TestCase):
     signup_data = {
