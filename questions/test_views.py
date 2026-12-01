@@ -49,11 +49,11 @@ class AskQuestionTests(TestCase):
         self.assertFalse(Question.objects.exists())
 
     def test_publish_reuses_tags_and_handles_cyrillic_and_slug_collisions(self):
-        existing_tag = Tag.objects.create(name='Python', slug='python-existing')
+        existing_tag = Tag.objects.create(name='C#', slug='c')
         client = Client(enforce_csrf_checks=True)
         client.force_login(self.user)
         url = reverse('questions:ask')
-        data = {**self.question_data, 'tags': ' python, PYTHON, Базы данных, базы данных, C++, C# '}
+        data = {**self.question_data, 'tags': ' c#, C#, Базы данных, базы данных, C++ '}
 
         self.assertEqual(client.get(url).status_code, 200)
         self.assertEqual(client.post(url, data).status_code, 403)
@@ -67,10 +67,24 @@ class AskQuestionTests(TestCase):
         self.assertEqual(question.text, self.question_data['text'])
         self.assertIn(existing_tag, question.tags.all())
         self.assertCountEqual(question.tags.values_list('name', flat=True), [
-            'Python', 'Базы данных', 'C++', 'C#',
+            'C#', 'Базы данных', 'C++',
         ])
         for tag in question.tags.all():
             self.assertContains(self.client.get(reverse('questions:tag', args=[tag.slug])), question.title)
+
+    def test_more_than_three_unique_tags_displays_a_form_error(self):
+        self.client.force_login(self.user)
+        tags = 'one,two,three,four'
+
+        response = self.client.post(reverse('questions:ask'), {**self.question_data, 'tags': tags})
+
+        self.assertEqual(response.status_code, 200)
+        form = response.context['form']
+        self.assertTrue(form.has_error('tags', 'too_many_tags'))
+        self.assertContains(response, form['tags'].errors[0])
+        self.assertContains(response, tags)
+        self.assertFalse(Question.objects.exists())
+        self.assertFalse(Tag.objects.exists())
 
     def test_invalid_tag_preserves_entered_values_without_creating_records(self):
         self.client.force_login(self.user)

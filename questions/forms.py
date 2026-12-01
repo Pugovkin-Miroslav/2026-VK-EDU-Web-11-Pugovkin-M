@@ -11,6 +11,7 @@ from .models import Answer, Question, Tag, VoteValue
 
 TAG_NAME_MAX_LENGTH = Tag._meta.get_field('name').max_length
 TAG_SLUG_MAX_LENGTH = Tag._meta.get_field('slug').max_length
+MAX_QUESTION_TAGS = 3
 MAX_OBJECT_ID = 2**63 - 1
 
 
@@ -41,7 +42,7 @@ class QuestionForm(forms.ModelForm):
     )
     tags = forms.CharField(
         label='Теги', max_length=100, required=False,
-        help_text='Разделяйте теги запятыми.',
+        help_text=f'До {MAX_QUESTION_TAGS} тегов через запятую.',
         widget=forms.TextInput(attrs={'class': 'form-control', 'placeholder': 'Python, Django'}),
     )
 
@@ -66,6 +67,11 @@ class QuestionForm(forms.ModelForm):
                 )
             if name:
                 names.setdefault(name.casefold(), name)
+        if len(names) > MAX_QUESTION_TAGS:
+            raise forms.ValidationError(
+                f'На вопрос можно указать не больше {MAX_QUESTION_TAGS} тегов.',
+                code='too_many_tags',
+            )
         return list(names.values())
 
     @transaction.atomic
