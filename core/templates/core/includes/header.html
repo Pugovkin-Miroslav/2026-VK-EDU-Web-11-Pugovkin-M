@@ -47,7 +47,9 @@
         </div>
         <nav class="header-auth" aria-label="Авторизация">
             <a href="{% url 'core:signup' %}" class="btn btn-primary">Зарегистрироваться</a>
-            <a href="{% url 'core:login' %}" class="btn btn-outline-primary">Войти</a>
+            {% url 'core:login' as login_url %}
+            <a href="{{ login_url }}{% if request.path != login_url %}?next={{ request.get_full_path|urlencode }}{% elif next %}?next={{ next|urlencode }}{% endif %}"
+               class="btn btn-outline-primary">Войти</a>
         </nav>
     {% endif %}
 </header>

@@ -9,6 +9,8 @@ from django.test import Client, TestCase
 from django.urls import reverse
 from PIL import Image
 
+from questions.models import Question
+
 from .models import Profile
 
 
@@ -98,7 +100,7 @@ class LoginLogoutTests(TestCase):
         for url in ('/', reverse('questions:ask')):
             with self.subTest(url=url):
                 response = self.client.get(url, follow=True)
-                self.assertContains(response, 'href="/login/"')
+                self.assertContains(response, f'href="/login/?next={url}"')
                 self.assertContains(response, 'href="/signup/"')
                 self.assertNotContains(response, 'Выйти')
 
@@ -106,8 +108,23 @@ class LoginLogoutTests(TestCase):
         response = self.client.get('/')
         self.assertContains(response, self.user.first_name)
         self.assertContains(response, 'Выйти')
-        self.assertNotContains(response, 'href="/login/"')
+        self.assertNotContains(response, 'class="header-auth"')
         self.assertNotContains(response, 'href="/signup/"')
+
+    def test_header_login_preserves_question_page_and_query(self):
+        question = Question.objects.create(title='Вопрос', text='Текст', author=self.user)
+        question_url = question.get_absolute_url()
+        original_url = f'{question_url}?page=2&filter=mine'
+        login_url = reverse('core:login')
+        header_href = f'{login_url}?next={question_url}%3Fpage%3D2%26filter%3Dmine'
+
+        self.assertContains(self.client.get(original_url), f'href="{header_href}"')
+        login_page = self.client.get(header_href)
+        self.assertContains(login_page, f'href="{header_href}"')
+        self.assertEqual(login_page.context['next'], original_url)
+        response = self.client.post(login_url, {**self.credentials, 'next': login_page.context['next']})
+
+        self.assertRedirects(response, original_url)
 
 
 class SignupTests(TestCase):
