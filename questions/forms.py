@@ -15,6 +15,14 @@ MAX_QUESTION_TAGS = 3
 MAX_OBJECT_ID = 2**63 - 1
 
 
+def _validate_tag_count(tag_count):
+    if tag_count > MAX_QUESTION_TAGS:
+        raise forms.ValidationError(
+            f'На вопрос можно указать не больше {MAX_QUESTION_TAGS} тегов.',
+            code='too_many_tags',
+        )
+
+
 def _get_or_create_tag(name):
     existing_tag = Tag.objects.filter(name__iexact=name).order_by('pk').first()
     if existing_tag is not None:
@@ -67,11 +75,7 @@ class QuestionForm(forms.ModelForm):
                 )
             if name:
                 names.setdefault(name.casefold(), name)
-        if len(names) > MAX_QUESTION_TAGS:
-            raise forms.ValidationError(
-                f'На вопрос можно указать не больше {MAX_QUESTION_TAGS} тегов.',
-                code='too_many_tags',
-            )
+        _validate_tag_count(len(names))
         return list(names.values())
 
     @transaction.atomic
@@ -82,6 +86,17 @@ class QuestionForm(forms.ModelForm):
     def _save_m2m(self):
         names = sorted(self.cleaned_data['tags'], key=str.casefold)
         self.instance.tags.set([_get_or_create_tag(name) for name in names])
+
+
+class QuestionAdminForm(forms.ModelForm):
+    class Meta:
+        model = Question
+        fields = '__all__'
+
+    def clean_tags(self):
+        tags = self.cleaned_data['tags']
+        _validate_tag_count(len(tags))
+        return tags
 
 
 class AnswerForm(forms.ModelForm):
