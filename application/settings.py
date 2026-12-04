@@ -72,7 +72,7 @@ TEMPLATES = [
                 'django.template.context_processors.request',
                 'django.contrib.auth.context_processors.auth',
                 'django.contrib.messages.context_processors.messages',
-                'questions.context_processors.popular_tags',
+                'questions.context_processors.sidebar',
             ],
         },
     },
@@ -112,6 +112,16 @@ CELERY_BROKER_URL = f'{REDIS_URL}/{REDIS_BROKER_DB}'
 CELERY_REDBEAT_REDIS_URL = f'{REDIS_URL}/{REDIS_BEAT_DB}'
 CELERY_RESULT_BACKEND = CELERY_REDBEAT_REDIS_URL
 CELERY_BEAT_SCHEDULER = 'redbeat.RedBeatScheduler'
+CELERY_BEAT_SCHEDULE = {
+    'refresh-popular-tags': {
+        'task': 'questions.tasks.refresh_popular_tags',
+        'schedule': 5 * 60,
+    },
+    'refresh-best-members': {
+        'task': 'questions.tasks.refresh_best_members',
+        'schedule': 5 * 60,
+    },
+}
 
 
 LOGIN_URL = 'core:login'

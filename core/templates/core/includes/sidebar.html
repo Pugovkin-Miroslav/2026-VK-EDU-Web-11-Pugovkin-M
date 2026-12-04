@@ -15,9 +15,11 @@
         <h2 class="sidebar-title">Лучшие пользователи</h2>
 
         <ol class="sidebar-members">
-            <li><a href="{% url 'core:profile' %}">Пользователь 1</a></li>
-            <li><a href="{% url 'core:profile' %}">Пользователь 2</a></li>
-            <li><a href="{% url 'core:profile' %}">Пользователь 3</a></li>
+            {% for member in best_members %}
+                <li>{{ member }}</li>
+            {% empty %}
+                <li>Лучших пользователей пока нет.</li>
+            {% endfor %}
         </ol>
     </section>
 </aside>

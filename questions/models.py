@@ -1,3 +1,4 @@
+from dateutil.relativedelta import relativedelta
 from django.conf import settings
 from django.db import models
 from django.db.models import Count, OuterRef, Subquery, Sum, Value
@@ -28,10 +29,11 @@ def _with_user_vote(queryset, vote_model, foreign_key, user):
 
 class TagManager(models.Manager):
     def popular(self):
+        now = timezone.now()
         return (
-            self.annotate(question_count=Count('questions'))
-            .filter(question_count__gt=0)
-            .order_by('-question_count', 'name', 'pk')[:5]
+            self.filter(questions__created_at__range=(now - relativedelta(months=3), now))
+            .annotate(question_count=Count('questions'))
+            .order_by('-question_count', 'name', 'pk')[:10]
         )
 
 
