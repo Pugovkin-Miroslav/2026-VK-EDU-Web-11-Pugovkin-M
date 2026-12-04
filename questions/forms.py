@@ -11,7 +11,16 @@ from .models import Answer, Question, Tag, VoteValue
 
 TAG_NAME_MAX_LENGTH = Tag._meta.get_field('name').max_length
 TAG_SLUG_MAX_LENGTH = Tag._meta.get_field('slug').max_length
+MAX_QUESTION_TAGS = 3
 MAX_OBJECT_ID = 2**63 - 1
+
+
+def _validate_tag_count(tag_count):
+    if tag_count > MAX_QUESTION_TAGS:
+        raise forms.ValidationError(
+            f'На вопрос можно указать не больше {MAX_QUESTION_TAGS} тегов.',
+            code='too_many_tags',
+        )
 
 
 def _get_or_create_tag(name):
@@ -41,7 +50,7 @@ class QuestionForm(forms.ModelForm):
     )
     tags = forms.CharField(
         label='Теги', max_length=100, required=False,
-        help_text='Разделяйте теги запятыми.',
+        help_text=f'До {MAX_QUESTION_TAGS} тегов через запятую.',
         widget=forms.TextInput(attrs={'class': 'form-control', 'placeholder': 'Python, Django'}),
     )
 
@@ -66,6 +75,7 @@ class QuestionForm(forms.ModelForm):
                 )
             if name:
                 names.setdefault(name.casefold(), name)
+        _validate_tag_count(len(names))
         return list(names.values())
 
     @transaction.atomic
@@ -76,6 +86,17 @@ class QuestionForm(forms.ModelForm):
     def _save_m2m(self):
         names = sorted(self.cleaned_data['tags'], key=str.casefold)
         self.instance.tags.set([_get_or_create_tag(name) for name in names])
+
+
+class QuestionAdminForm(forms.ModelForm):
+    class Meta:
+        model = Question
+        fields = '__all__'
+
+    def clean_tags(self):
+        tags = self.cleaned_data['tags']
+        _validate_tag_count(len(tags))
+        return tags
 
 
 class AnswerForm(forms.ModelForm):

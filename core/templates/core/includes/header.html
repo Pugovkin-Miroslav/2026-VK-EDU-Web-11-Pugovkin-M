@@ -26,16 +26,13 @@
 
                 <div class="header-user-links">
                     <a href="{% url 'core:profile' %}">Настройки</a>
-                    <form method="post" action="{% url 'core:logout' %}">
-                        {% csrf_token %}
-                        <input type="hidden" name="next" value="{{ request.get_full_path }}">
-                        <button type="submit" class="btn btn-link p-0 border-0 align-baseline">Выйти</button>
-                    </form>
+                    {% include "core/includes/logout_form.html" with button_class="btn btn-link p-0 border-0 align-baseline" %}
                 </div>
             </div>
         </div>
     {% else %}
-        <div class="header-search"> <!-- ТУТ БЫЛА ОШИБКА ДЗ1 -->
+        <div class="header-search">
+            <label for="value" class="visually-hidden">Поиск</label>
             <input id="value"
                    name="value"
                    type="search"
@@ -47,7 +44,9 @@
         </div>
         <nav class="header-auth" aria-label="Авторизация">
             <a href="{% url 'core:signup' %}" class="btn btn-primary">Зарегистрироваться</a>
-            <a href="{% url 'core:login' %}" class="btn btn-outline-primary">Войти</a>
+            {% url 'core:login' as login_url %}
+            <a href="{{ login_url }}{% if request.path != login_url %}?next={{ request.get_full_path|urlencode }}{% elif next %}?next={{ next|urlencode }}{% endif %}"
+               class="btn btn-outline-primary">Войти</a>
         </nav>
     {% endif %}
 </header>

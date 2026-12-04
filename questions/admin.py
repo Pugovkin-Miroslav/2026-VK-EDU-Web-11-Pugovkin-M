@@ -1,5 +1,6 @@
 from django.contrib import admin
 
+from .forms import QuestionAdminForm
 from .models import Answer, AnswerLike, Question, QuestionLike, Tag
 
 
@@ -23,6 +24,7 @@ class AnswerInline(admin.TabularInline):
 
 @admin.register(Question)
 class QuestionAdmin(admin.ModelAdmin):
+    form = QuestionAdminForm
     list_display = ('title', 'author', 'created_at')
     search_fields = ('title', 'author__username')
     list_filter = ('created_at',)

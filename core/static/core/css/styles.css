@@ -102,20 +102,29 @@ footer{
 
 @media (max-width: 767px) {
     .header-div {
-        grid-template-columns: 1fr auto;
+        grid-template-columns: auto minmax(0, 1fr);
         padding-top: 10px;
         padding-bottom: 10px;
     }
 
     .header-search {
         grid-column: 1 / -1;
-        grid-row: 3;
+        grid-row: 2;
         width: 100%;
         max-width: none;
     }
 
     .header-logo {
         height: 55px;
+    }
+
+    .header-auth {
+        flex-wrap: wrap;
+        justify-content: flex-end;
+    }
+
+    .header-user {
+        overflow-wrap: anywhere;
     }
 }
 

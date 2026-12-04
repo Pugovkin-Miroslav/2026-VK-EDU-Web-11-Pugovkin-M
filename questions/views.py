@@ -6,11 +6,12 @@ from django.views.csrf import csrf_failure as default_csrf_failure
 
 from .forms import AnswerForm, CorrectAnswerForm, QuestionForm, VoteForm
 from .models import Answer, Question, Tag
-from .pagination import pagination_context
+from .pagination import ANSWERS_PER_PAGE, QUESTIONS_PER_PAGE, pagination_context
 
 
 def _render_list(request, template, questions, **context):
-    return render(request, template, {**pagination_context(questions, request), **context})
+    page_context = pagination_context(questions, request, per_page=QUESTIONS_PER_PAGE)
+    return render(request, template, {**page_context, **context})
 
 
 def index(request):
@@ -28,7 +29,11 @@ def tag(request, slug):
 
 
 def _render_question(request, question, form):
-    context = pagination_context(Answer.objects.for_question(question, request.user), request)
+    context = pagination_context(
+        Answer.objects.for_question(question, request.user),
+        request,
+        per_page=ANSWERS_PER_PAGE,
+    )
     return render(request, 'questions/question.html', {'question': question, 'form': form, **context})
 
 
@@ -45,6 +50,7 @@ def detail(request, pk):
     if request.method == 'POST':
         return _post_answer(request, question)
     return _render_question(request, question, AnswerForm())
+
 
 
 @login_required
