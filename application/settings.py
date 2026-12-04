@@ -93,6 +93,27 @@ DATABASES = {
 }
 
 
+REDIS_HOST = getenv('REDIS_HOST', '127.0.0.1')
+REDIS_PORT = getenv('REDIS_PORT', '6379')
+REDIS_URL = f'redis://{REDIS_HOST}:{REDIS_PORT}'
+REDIS_CACHE_DB = getenv('REDIS_CACHE_DB', '0')
+REDIS_BROKER_DB = getenv('REDIS_BROKER_DB', '1')
+REDIS_BEAT_DB = getenv('REDIS_BEAT_DB', '2')
+
+CACHES = {
+    'default': {
+        'BACKEND': 'django_redis.cache.RedisCache',
+        'LOCATION': f'{REDIS_URL}/{REDIS_CACHE_DB}',
+        'TIMEOUT': 600,
+    }
+}
+
+CELERY_BROKER_URL = f'{REDIS_URL}/{REDIS_BROKER_DB}'
+CELERY_REDBEAT_REDIS_URL = f'{REDIS_URL}/{REDIS_BEAT_DB}'
+CELERY_RESULT_BACKEND = CELERY_REDBEAT_REDIS_URL
+CELERY_BEAT_SCHEDULER = 'redbeat.RedBeatScheduler'
+
+
 LOGIN_URL = 'core:login'
 LOGIN_REDIRECT_URL = 'questions:index'
 LOGOUT_REDIRECT_URL = 'questions:index'

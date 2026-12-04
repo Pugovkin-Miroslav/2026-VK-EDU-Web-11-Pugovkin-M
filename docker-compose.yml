@@ -1,6 +1,29 @@
+x-django: &django
+  build: .
+  environment:
+    DJANGO_ENV: docker
+    DJANGO_SECRET_KEY: ${DJANGO_SECRET_KEY:?Set DJANGO_SECRET_KEY in .env.docker}
+    DJANGO_DEBUG: "${DJANGO_DEBUG:-false}"
+    DJANGO_ALLOWED_HOSTS: ${DJANGO_ALLOWED_HOSTS:-localhost,127.0.0.1}
+    DB_HOST: ${DB_HOST:?Set DB_HOST to db in .env.docker}
+    DB_PORT: "${DB_PORT:?Set DB_PORT in .env.docker}"
+    POSTGRES_DB: ${POSTGRES_DB:?Set POSTGRES_DB in .env.docker}
+    POSTGRES_USER: ${POSTGRES_USER:?Set POSTGRES_USER in .env.docker}
+    POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in .env.docker}
+    REDIS_HOST: ${REDIS_HOST:-redis}
+    REDIS_PORT: "${REDIS_PORT:-6379}"
+    REDIS_CACHE_DB: "${REDIS_CACHE_DB:-0}"
+    REDIS_BROKER_DB: "${REDIS_BROKER_DB:-1}"
+    REDIS_BEAT_DB: "${REDIS_BEAT_DB:-2}"
+  depends_on:
+    db:
+      condition: service_healthy
+    redis:
+      condition: service_healthy
+
 services:
   web:
-    build: .
+    <<: *django
     command:
       - sh
       - -c
@@ -8,25 +31,31 @@ services:
         python manage.py migrate &&
         python manage.py collectstatic --noinput &&
         exec python manage.py runserver 0.0.0.0:8000
-    environment:
-      DJANGO_ENV: docker
-      DJANGO_SECRET_KEY: ${DJANGO_SECRET_KEY:?Set DJANGO_SECRET_KEY in .env.docker}
-      DJANGO_DEBUG: "${DJANGO_DEBUG:-false}"
-      DJANGO_ALLOWED_HOSTS: ${DJANGO_ALLOWED_HOSTS:-localhost,127.0.0.1}
-      DB_HOST: ${DB_HOST:?Set DB_HOST to db in .env.docker}
-      DB_PORT: "${DB_PORT:?Set DB_PORT in .env.docker}"
-      POSTGRES_DB: ${POSTGRES_DB:?Set POSTGRES_DB in .env.docker}
-      POSTGRES_USER: ${POSTGRES_USER:?Set POSTGRES_USER in .env.docker}
-      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in .env.docker}
-    depends_on:
-      db:
-        condition: service_healthy
     volumes:
       - .:/app
       - media:/app/media
       - staticfiles:/app/static
     healthcheck:
       test: ["CMD", "python", "-c", "import socket; socket.create_connection(('127.0.0.1', 8000), 2).close()"]
+      interval: 5s
+      timeout: 3s
+      retries: 12
+
+  worker:
+    <<: *django
+    command: celery -A application worker -l INFO
+
+  beat:
+    <<: *django
+    command: celery -A application beat -l INFO
+
+  redis:
+    image: redis:7-alpine
+    command: ["redis-server", "--port", "${REDIS_PORT:-6379}"]
+    ports:
+      - "127.0.0.1:${REDIS_PORT:-6379}:${REDIS_PORT:-6379}"
+    healthcheck:
+      test: ["CMD", "redis-cli", "-p", "${REDIS_PORT:-6379}", "ping"]
       interval: 5s
       timeout: 3s
       retries: 12

@@ -1,8 +1,8 @@
-# VK ответы — ДЗ 4
+# VK ответы — ДЗ 5
 
 ## Локальный запуск
 
-Нужны Python 3.12 (команда `python`) и запущенный PostgreSQL. Скопируйте `.env.example` в `.env.local`, задайте `DJANGO_SECRET_KEY` и укажите параметры созданной базы и её пользователя.
+Нужны Python 3.12 (команда `python`), PostgreSQL и Redis. Скопируйте `.env.example` в `.env.local`, задайте `DJANGO_SECRET_KEY` и укажите параметры созданной базы и её пользователя.
 
 ```powershell
 python -m venv .venv
@@ -13,7 +13,7 @@ python -m venv .venv
 
 ## Docker
 
-Скопируйте `.env.example` в `.env.docker`. В этом файле укажите `DB_HOST=db` и задайте `DJANGO_SECRET_KEY` и `POSTGRES_PASSWORD`.
+Скопируйте `.env.example` в `.env.docker`. В этом файле укажите `DB_HOST=db`, `REDIS_HOST=redis` и задайте `DJANGO_SECRET_KEY` и `POSTGRES_PASSWORD`.
 
 Из корня проекта запустите Docker Compose.
 
