@@ -7,6 +7,7 @@ from django.views.csrf import csrf_failure as default_csrf_failure
 from .forms import AnswerForm, CorrectAnswerForm, QuestionForm, VoteForm
 from .models import Answer, Question, Tag
 from .pagination import ANSWERS_PER_PAGE, QUESTIONS_PER_PAGE, pagination_context
+from .tasks import publish_new_answer
 
 
 def _render_list(request, template, questions, **context):
@@ -41,7 +42,9 @@ def _render_question(request, question, form):
 def _post_answer(request, question):
     form = AnswerForm(request.POST)
     if form.is_valid():
-        return redirect(form.save(question=question, author=request.user))
+        answer = form.save(question=question, author=request.user)
+        publish_new_answer.delay_on_commit(question.pk, answer.pk)
+        return redirect(answer)
     return _render_question(request, question, form)
 
 

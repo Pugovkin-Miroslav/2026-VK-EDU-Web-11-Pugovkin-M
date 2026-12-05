@@ -15,6 +15,9 @@ x-django: &django
     REDIS_CACHE_DB: "${REDIS_CACHE_DB:-0}"
     REDIS_BROKER_DB: "${REDIS_BROKER_DB:-1}"
     REDIS_BEAT_DB: "${REDIS_BEAT_DB:-2}"
+    CENTRIFUGO_PUBLISH_URL: ${CENTRIFUGO_PUBLISH_URL:-http://centrifugo:8000/api/publish}
+    CENTRIFUGO_API_KEY: ${CENTRIFUGO_API_KEY:?Set CENTRIFUGO_API_KEY in .env.docker}
+    CENTRIFUGO_TOKEN_SECRET: ${CENTRIFUGO_TOKEN_SECRET:?Set CENTRIFUGO_TOKEN_SECRET in .env.docker}
   depends_on:
     db:
       condition: service_healthy
@@ -60,11 +63,23 @@ services:
       timeout: 3s
       retries: 12
 
+  centrifugo:
+    image: centrifugo/centrifugo:v6
+    command: centrifugo -c /centrifugo/config.json
+    volumes:
+      - ./centrifugo/config.json:/centrifugo/config.json:ro
+    environment:
+      CENTRIFUGO_HTTP_API_KEY: ${CENTRIFUGO_API_KEY}
+      CENTRIFUGO_CLIENT_TOKEN_HMAC_SECRET_KEY: ${CENTRIFUGO_TOKEN_SECRET}
+      CENTRIFUGO_CLIENT_ALLOWED_ORIGINS: ${CENTRIFUGO_ALLOWED_ORIGINS:-http://localhost:8000 http://127.0.0.1:8000}
+
   nginx:
     image: nginx:stable-alpine
     depends_on:
       web:
         condition: service_healthy
+      centrifugo:
+        condition: service_started
     ports:
       - "127.0.0.1:8000:80"
     volumes:

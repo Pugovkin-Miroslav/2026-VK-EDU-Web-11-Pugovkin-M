@@ -15,6 +15,8 @@ python -m venv .venv
 
 Скопируйте `.env.example` в `.env.docker`. В этом файле укажите `DB_HOST=db`, `REDIS_HOST=redis` и задайте `DJANGO_SECRET_KEY` и `POSTGRES_PASSWORD`.
 
+Для Centrifugo задайте два разных случайных значения в `CENTRIFUGO_API_KEY` и `CENTRIFUGO_TOKEN_SECRET` в файле окружения выбранного режима запуска. Каждое можно получить командой `python -c "import secrets; print(secrets.token_hex(32))"`. В Docker worker публикует события через внутренний HTTP API, а клиент подключается через nginx по пути `/connection/websocket`.
+
 Из корня проекта запустите Docker Compose.
 
 ```sh
