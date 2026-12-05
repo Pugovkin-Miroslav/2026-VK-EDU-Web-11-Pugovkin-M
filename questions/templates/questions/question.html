@@ -4,7 +4,9 @@
 {% block title %}{{ question.title }}{% endblock %}
 
 {% block content %}
-<main class="p-4" data-question-detail>
+<main class="p-4" data-question-detail data-page="{{ page_obj.number }}" data-channel="questions:{{ question.pk }}"
+      data-token-url="{% url 'questions:connection_token' %}"
+      data-update-url="{% url 'questions:answer_update' question.pk %}">
     <article class="border-bottom pb-4 mb-4">
         {% include "questions/includes/avatar.html" with avatar=question.author.profile.avatar alt="Аватар автора" size=60 only %}
 
@@ -13,7 +15,7 @@
 
         <p class="text-muted">
             {{ question.author.get_full_name|default:question.author.username }}
-            · {{ question.created_at|date:'d.m.Y' }} · Ответы: {{ question.answer_count }}
+            · {{ question.created_at|date:'d.m.Y' }} · Ответы: <span data-answer-count>{{ page_obj.paginator.count }}</span>
         </p>
 
         <div class="mb-3">
@@ -31,41 +33,10 @@
         </template>
     {% endif %}
 
-    {% for answer in page_obj %}
-        <article id="answer-{{ answer.pk }}" class="border rounded p-3 mb-3">
-            {% include "questions/includes/avatar.html" with avatar=answer.author.profile.avatar alt="Аватар автора ответа" size=50 only %}
-
-            <p class="mt-3">{{ answer.text }}</p>
-            <p class="text-muted">
-                {{ answer.author.get_full_name|default:answer.author.username }}
-                · {{ answer.created_at|date:'d.m.Y' }}
-            </p>
-
-            {% include "questions/includes/votes.html" with target=answer vote_route='questions:ajax_vote_answer' %}
-
-            {% if request.user.pk == question.author_id %}
-                <div class="mt-3">
-                    {% if answer.is_correct %}
-                        <p class="text-success mb-0" data-correct-label>Правильный ответ</p>
-                    {% endif %}
-                    <form method="post" action="{% url 'questions:ajax_mark_correct_answer' %}"
-                          data-correct-form data-login-url="{% url 'core:login' %}"{% if answer.is_correct %} hidden{% endif %}>
-                        {% csrf_token %}
-                        <input type="hidden" name="question_id" value="{{ question.pk }}">
-                        <input type="hidden" name="answer_id" value="{{ answer.pk }}">
-                        <button type="submit" class="btn btn-outline-success btn-sm">Отметить правильным</button>
-                    </form>
-                    <p class="small text-danger mb-0" data-correct-error role="alert" hidden></p>
-                </div>
-            {% elif answer.is_correct %}
-                <p class="text-success mt-3 mb-0">Правильный ответ</p>
-            {% endif %}
-        </article>
-    {% empty %}
-        <p>Ответов пока нет.</p>
-    {% endfor %}
-
-    {% include "questions/includes/pagination.html" %}
+    <div data-live-answers></div>
+    <div data-answer-page>
+        {% include "questions/includes/answer_page.html" %}
+    </div>
 
     {% if not request.user.is_authenticated %}
         <p><a href="{% url 'core:login' %}?next={{ request.get_full_path|urlencode }}">Войдите, чтобы ответить</a></p>
@@ -87,6 +58,8 @@
 {% endblock %}
 
 {% block scripts %}
+    <script defer src="{% static 'questions/vendor/centrifuge-5.3.4/centrifuge.min.js' %}"></script>
+    <script defer src="{% static 'questions/js/live-answers.js' %}"></script>
     <script type="module" src="{% static 'questions/js/votes.js' %}"></script>
     {% if request.user.pk == question.author_id %}
         <script type="module" src="{% static 'questions/js/correct-answer.js' %}"></script>

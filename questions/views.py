@@ -2,11 +2,15 @@ from django.contrib.auth.decorators import login_required
 from django.core.exceptions import ValidationError
 from django.http import JsonResponse
 from django.shortcuts import get_object_or_404, redirect, render
+from django.template.loader import render_to_string
+from django.views.decorators.cache import never_cache
+from django.views.decorators.http import require_GET
 from django.views.csrf import csrf_failure as default_csrf_failure
 
 from .forms import AnswerForm, CorrectAnswerForm, QuestionForm, VoteForm
 from .models import Answer, Question, Tag
 from .pagination import ANSWERS_PER_PAGE, QUESTIONS_PER_PAGE, pagination_context
+from .realtime import connection_token
 from .tasks import publish_new_answer
 
 
@@ -54,6 +58,32 @@ def detail(request, pk):
         return _post_answer(request, question)
     return _render_question(request, question, AnswerForm())
 
+
+@require_GET
+@never_cache
+def realtime_token(request):
+    return JsonResponse({'token': connection_token(request.user)})
+
+
+@require_GET
+@never_cache
+def answer_update(request, pk):
+    question = get_object_or_404(Question, pk=pk)
+    answers = Answer.objects.for_question(question, request.user)
+    answer_id = request.GET.get('answer_id', '')
+    if not answer_id.isascii() or not answer_id.isdecimal() or len(answer_id) > 19:
+        return JsonResponse({'error': 'Некорректный номер ответа.'}, status=400)
+    answer = get_object_or_404(answers, pk=int(answer_id))
+    context = pagination_context(answers, request, per_page=ANSWERS_PER_PAGE)
+    context['question'] = question
+    page = context['page_obj']
+    html = render_to_string('questions/includes/answer_page.html', context, request=request)
+    preview = ''
+    if answer not in page.object_list:
+        preview = render_to_string(
+            'questions/includes/answer.html', {'question': question, 'answer': answer}, request=request,
+        )
+    return JsonResponse({'page': html, 'preview': preview, 'count': page.paginator.count})
 
 
 @login_required

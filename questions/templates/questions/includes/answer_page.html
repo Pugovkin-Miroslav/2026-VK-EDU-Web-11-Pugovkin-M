@@ -1,0 +1,6 @@
+{% for answer in page_obj %}
+    {% include "questions/includes/answer.html" %}
+{% empty %}
+    <p>Ответов пока нет.</p>
+{% endfor %}
+{% include "questions/includes/pagination.html" %}
