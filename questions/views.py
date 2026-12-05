@@ -27,6 +27,17 @@ def hot(request):
     return _render_list(request, 'questions/hot.html', Question.objects.popular(request.user))
 
 
+@require_GET
+def search(request):
+    query = request.GET.get('q', '').strip()
+    if len(query) > 200:
+        return JsonResponse({'error': 'Поисковый запрос должен быть не длиннее 200 символов.'}, status=400)
+    questions = Question.objects.search(query).only('title')[:8]
+    return JsonResponse({
+        'suggestions': [{'title': item.title, 'url': item.get_absolute_url()} for item in questions],
+    })
+
+
 def tag(request, slug):
     selected_tag = get_object_or_404(Tag, slug=slug)
     questions = Question.objects.for_tag(selected_tag, request.user)

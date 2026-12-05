@@ -1,5 +1,9 @@
+import re
+
 from dateutil.relativedelta import relativedelta
 from django.conf import settings
+from django.contrib.postgres.indexes import GinIndex
+from django.contrib.postgres.search import SearchQuery, SearchVector
 from django.db import models
 from django.db.models import Count, OuterRef, Subquery, Sum, Value
 from django.db.models.functions import Coalesce
@@ -7,6 +11,10 @@ from django.urls import reverse
 from django.utils import timezone
 
 from .pagination import ANSWERS_PER_PAGE
+
+
+QUESTION_SEARCH_CONFIG = 'russian'
+QUESTION_SEARCH_VECTOR = SearchVector('title', 'text', config=QUESTION_SEARCH_CONFIG)
 
 
 def _aggregate_related(model, foreign_key, aggregate):
@@ -38,6 +46,14 @@ class TagManager(models.Manager):
 
 
 class QuestionManager(models.Manager):
+    def search(self, text):
+        words = re.findall(r'[^\W_]+', text)
+        if not words:
+            return self.none()
+        # Only letters and digits enter the tsquery. Match the last word as a prefix.
+        query = SearchQuery(' & '.join(words) + ':*', config=QUESTION_SEARCH_CONFIG, search_type='raw')
+        return self.alias(document=QUESTION_SEARCH_VECTOR).filter(document=query).order_by('-pk')
+
     def with_card_data(self, user=None):
         queryset = (
             self.select_related('author__profile')
@@ -115,6 +131,7 @@ class Question(models.Model):
         verbose_name_plural = 'вопросы'
         indexes = [
             models.Index(fields=['-created_at', '-id'], name='question_created_idx'),
+            GinIndex(QUESTION_SEARCH_VECTOR, name='question_search_gin'),
         ]
 
     def __str__(self) -> str:
