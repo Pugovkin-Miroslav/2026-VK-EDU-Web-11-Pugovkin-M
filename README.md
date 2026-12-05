@@ -25,6 +25,8 @@ docker compose --env-file .env.docker up -d --build --wait
 
 Сайт откроется на [localhost:8000](http://localhost:8000/).
 
+Письма о новых ответах можно посмотреть в [MailDev](http://localhost:1080/). За адрес сайта в письме отвечает `SITE_URL`.
+
 ## Данные для ручной проверки
 
 ```sh

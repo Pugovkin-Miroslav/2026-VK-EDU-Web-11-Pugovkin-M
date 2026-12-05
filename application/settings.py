@@ -128,6 +128,15 @@ CENTRIFUGO_PUBLISH_URL = getenv('CENTRIFUGO_PUBLISH_URL', 'http://127.0.0.1:8001
 CENTRIFUGO_API_KEY = required_env('CENTRIFUGO_API_KEY')
 CENTRIFUGO_TOKEN_SECRET = required_env('CENTRIFUGO_TOKEN_SECRET')
 
+EMAIL_BACKEND = 'django.core.mail.backends.smtp.EmailBackend'
+EMAIL_HOST = getenv('EMAIL_HOST', '127.0.0.1')
+EMAIL_PORT = int(getenv('EMAIL_PORT', '1025'))
+EMAIL_USE_TLS = getenv('EMAIL_USE_TLS', 'false').strip().lower() in {'1', 'true', 'yes', 'on'}
+EMAIL_HOST_USER = getenv('EMAIL_HOST_USER', '')
+EMAIL_HOST_PASSWORD = getenv('EMAIL_HOST_PASSWORD', '')
+DEFAULT_FROM_EMAIL = getenv('DEFAULT_FROM_EMAIL', 'noreply@example.test')
+SITE_URL = getenv('SITE_URL', 'http://localhost:8000').rstrip('/')
+
 LOGIN_URL = 'core:login'
 LOGIN_REDIRECT_URL = 'questions:index'
 LOGOUT_REDIRECT_URL = 'questions:index'

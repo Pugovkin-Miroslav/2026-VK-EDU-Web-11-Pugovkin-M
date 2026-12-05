@@ -11,7 +11,7 @@ from .forms import AnswerForm, CorrectAnswerForm, QuestionForm, VoteForm
 from .models import Answer, Question, Tag
 from .pagination import ANSWERS_PER_PAGE, QUESTIONS_PER_PAGE, pagination_context
 from .realtime import connection_token
-from .tasks import publish_new_answer
+from .tasks import publish_new_answer, send_answer_email
 
 
 def _render_list(request, template, questions, **context):
@@ -48,6 +48,7 @@ def _post_answer(request, question):
     if form.is_valid():
         answer = form.save(question=question, author=request.user)
         publish_new_answer.delay_on_commit(question.pk, answer.pk)
+        send_answer_email.delay_on_commit(answer.pk)
         return redirect(answer)
     return _render_question(request, question, form)
 

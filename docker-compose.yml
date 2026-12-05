@@ -18,6 +18,13 @@ x-django: &django
     CENTRIFUGO_PUBLISH_URL: ${CENTRIFUGO_PUBLISH_URL:-http://centrifugo:8000/api/publish}
     CENTRIFUGO_API_KEY: ${CENTRIFUGO_API_KEY:?Set CENTRIFUGO_API_KEY in .env.docker}
     CENTRIFUGO_TOKEN_SECRET: ${CENTRIFUGO_TOKEN_SECRET:?Set CENTRIFUGO_TOKEN_SECRET in .env.docker}
+    EMAIL_HOST: ${EMAIL_HOST:-maildev}
+    EMAIL_PORT: "${EMAIL_PORT:-1025}"
+    EMAIL_USE_TLS: "${EMAIL_USE_TLS:-false}"
+    EMAIL_HOST_USER: ${EMAIL_HOST_USER:-}
+    EMAIL_HOST_PASSWORD: ${EMAIL_HOST_PASSWORD:-}
+    DEFAULT_FROM_EMAIL: ${DEFAULT_FROM_EMAIL:-noreply@example.test}
+    SITE_URL: ${SITE_URL:-http://localhost:8000}
   depends_on:
     db:
       condition: service_healthy
@@ -62,6 +69,12 @@ services:
       interval: 5s
       timeout: 3s
       retries: 12
+
+  maildev:
+    image: maildev/maildev:2.2.1
+    ports:
+      - "127.0.0.1:1025:1025"
+      - "127.0.0.1:1080:1080"
 
   centrifugo:
     image: centrifugo/centrifugo:v6
