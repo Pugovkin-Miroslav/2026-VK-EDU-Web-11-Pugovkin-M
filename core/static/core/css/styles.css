@@ -102,7 +102,7 @@ footer{
 
 @media (max-width: 767px) {
     .header-div {
-        grid-template-columns: 1fr auto;
+        grid-template-columns: auto minmax(0, 1fr);
         padding-top: 10px;
         padding-bottom: 10px;
     }
@@ -116,6 +116,15 @@ footer{
 
     .header-logo {
         height: 55px;
+    }
+
+    .header-auth {
+        flex-wrap: wrap;
+        justify-content: flex-end;
+    }
+
+    .header-user {
+        overflow-wrap: anywhere;
     }
 }
 
@@ -288,8 +297,17 @@ footer{
     cursor: pointer;
 }
 
-.votes-button:hover {s
+.votes-button:not(:disabled):hover,
+.votes-button[aria-pressed="true"] {
     background-color: #edf4fd;
+}
+
+.votes-button:disabled {
+    cursor: default;
+}
+
+.votes-button:disabled[aria-pressed="false"] img {
+    opacity: 0.5;
 }
 
 .votes-button img {
