@@ -1,0 +1,47 @@
+{% load static %}
+<header class="container-fluid header-div">
+    <a href="{% url 'questions:index' %}">
+        <img src="{% static 'core/img/header-logo.png' %}"
+             alt="VK ответы"
+             class="header-logo">
+    </a>
+    <div class="header-search" role="search">
+        <div class="search-field">
+            <label for="question-search" class="visually-hidden">Поиск вопросов</label>
+            <input id="question-search" type="search" placeholder="Найти вопрос" maxlength="200"
+                   autocomplete="off" data-url="{% url 'questions:ajax_search' %}" aria-controls="search-results">
+            <div id="search-results" class="search-results list-group shadow-sm" hidden></div>
+        </div>
+        {% if request.user.is_authenticated %}
+            <a href="{% url 'questions:ask' %}" class="btn btn-primary">Задать вопрос</a>
+        {% else %}
+            <span class="d-inline-block" tabindex="0" title="Войдите, чтобы задать вопрос">
+                <button type="button" class="btn btn-primary" disabled>Задать вопрос</button>
+            </span>
+        {% endif %}
+    </div>
+    {% if request.user.is_authenticated %}
+        <div class="header-user">
+            <a href="{% url 'core:profile' %}">
+                {% include "questions/includes/avatar.html" with avatar=request.user.profile.avatar alt="Аватар пользователя" css_class="header-avatar" only %}
+            </a>
+
+            <div>
+                <p>{{ request.user.get_full_name|default:request.user.username }}</p>
+
+                <div class="header-user-links">
+                    <a href="{% url 'core:profile' %}">Настройки</a>
+                    {% include "core/includes/logout_form.html" with button_class="btn btn-link p-0 border-0 align-baseline" %}
+                </div>
+            </div>
+        </div>
+    {% else %}
+        <nav class="header-auth" aria-label="Авторизация">
+            <a href="{% url 'core:signup' %}" class="btn btn-primary">Зарегистрироваться</a>
+            {% url 'core:login' as login_url %}
+            <a href="{{ login_url }}{% if request.path != login_url %}?next={{ request.get_full_path|urlencode }}{% elif next %}?next={{ next|urlencode }}{% endif %}"
+               class="btn btn-outline-primary">Войти</a>
+        </nav>
+    {% endif %}
+</header>
+<script defer src="{% static 'core/js/search.js' %}"></script>

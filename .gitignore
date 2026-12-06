@@ -1,0 +1,14 @@
+.idea/
+.vscode/
+.DS_Store
+venv/
+.venv/
+__pycache__/
+*.pyc
+*.sqlite3
+/static/
+/media/
+.env
+.env.local
+.env.docker
+*.log
