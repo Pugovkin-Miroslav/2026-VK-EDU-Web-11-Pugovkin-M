@@ -95,9 +95,23 @@ footer{
     justify-self: end;
 }
 
-.header-search input {
+.search-field {
+    position: relative;
     flex: 1;
     min-width: 0;
+}
+
+.search-field input {
+    width: 100%;
+}
+
+.search-results {
+    position: absolute;
+    top: 100%;
+    left: 0;
+    width: 100%;
+    z-index: 10;
+    overflow-wrap: anywhere;
 }
 
 @media (max-width: 767px) {
