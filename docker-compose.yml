@@ -40,7 +40,7 @@ services:
       - >
         python manage.py migrate &&
         python manage.py collectstatic --noinput &&
-        exec python manage.py runserver 0.0.0.0:8000
+        exec gunicorn --config gunicorn.conf.py
     volumes:
       - .:/app
       - media:/app/media
@@ -50,6 +50,12 @@ services:
       interval: 5s
       timeout: 3s
       retries: 12
+
+  wsgi-echo:
+    build: .
+    command: gunicorn --bind 0.0.0.0:8081 --workers 1 echo_wsgi:application
+    ports:
+      - "127.0.0.1:8081:8081"
 
   worker:
     <<: *django

@@ -5,6 +5,7 @@ Django==5.2.19
 django-debug-toolbar==8.0.0
 django-redis==6.0.0
 Faker==40.54.0
+gunicorn==27.0.1
 Pillow==13.0.0
 psycopg[binary]==3.2.13
 python-dotenv==1.2.1
