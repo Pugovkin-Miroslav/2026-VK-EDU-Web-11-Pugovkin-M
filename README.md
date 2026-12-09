@@ -27,6 +27,17 @@ docker compose --env-file .env.docker up -d --build --wait
 
 Письма о новых ответах можно посмотреть в [MailDev](http://localhost:1080/). За адрес сайта в письме отвечает `SITE_URL`.
 
+## Проверка отдельного WSGI-приложения
+
+После запуска Docker Compose приложение доступно на [localhost:8081](http://localhost:8081/).
+Отправьте параметры в строке запроса и в теле POST-формы одним запросом.
+
+```powershell
+curl.exe --data "name=Ivan&empty=" "http://localhost:8081/?tag=web&tag=nginx"
+```
+
+В блоке `GET` появятся `tag=web` и `tag=nginx`, в блоке `POST` — `name=Ivan` и `empty=`.
+
 ## Данные для ручной проверки
 
 ```sh
